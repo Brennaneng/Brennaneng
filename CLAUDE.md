@@ -4,6 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Project Is
 
+This repo holds two independent versions of the same agent team:
+
+- **`dev-team/`**: a Claude Code plugin that needs no API key. `skills/build/SKILL.md` makes the main session the project manager; `agents/*.md` are the four specialists, which share work through `docs/dev-team/` in the target project. `.claude-plugin/marketplace.json` makes this repo installable. Check changes with `claude plugin validate ./dev-team`, try them with `claude --plugin-dir ./dev-team`, and bump `version` in `plugin.json` so installed copies update.
+- **The Python API server** (everything else), described below. Changes to one version's prompts do not affect the other.
+
 A multi-agent development system built on the Anthropic SDK. A single REST API call submits a project brief; five specialized Claude agents (Product Owner → UI/UX + backend Developer in parallel → frontend Developer → QA → Project Manager summary) run in stages, each building on the previous agent's output. All agents share a common tool set (file system, shell, web search, GitHub API).
 
 ## Running the Server
