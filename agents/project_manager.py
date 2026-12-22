@@ -1,11 +1,11 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import anthropic
 
 from agents import product_owner, ui_ux_agent, developer, qa_agent
 from agents.base_agent import BaseAgent
-from tools import registry
 
 SYSTEM_PROMPT = """You are a seasoned Project Manager responsible for coordinating a software development team.
 
@@ -32,12 +32,7 @@ PM_INITIAL_TEMPLATE = """You are managing a new software project. Here is the pr
 
 The project is stored in: {project_dir}
 
-Sub-agent outputs will be provided to you as they complete. Your job is to:
-1. Route this brief to the Product Owner first.
-2. Pass requirements to UI/UX, then to Developer, then to QA.
-3. After all agents complete, produce a final project summary and save it as {project_dir}/SUMMARY.md.
-
-The sub-agents have already completed. Here are their outputs:
+The sub-agents have completed their work. Here are their outputs:
 
 --- PRODUCT OWNER OUTPUT ---
 {product_owner_output}
@@ -51,7 +46,7 @@ The sub-agents have already completed. Here are their outputs:
 --- QA OUTPUT ---
 {qa_output}
 
-Please produce the final project summary now."""
+Produce the final project summary now and save it as {project_dir}/SUMMARY.md."""
 
 
 def _make_po_context(brief: str, project_dir: str) -> str:
@@ -80,8 +75,24 @@ Project directory: {project_dir}
 Produce a comprehensive design specification and save it as {project_dir}/design_spec.md. Then return the full document text."""
 
 
-def _make_dev_context(brief: str, project_dir: str, po_output: str, ui_output: str) -> str:
-    return f"""You are implementing a software project. Here is all context produced so far.
+def _make_backend_context(brief: str, project_dir: str, po_output: str) -> str:
+    return f"""You are implementing the first phase of a software project: everything except the user interface.
+
+PROJECT BRIEF:
+{brief}
+
+REQUIREMENTS:
+{po_output}
+
+Project directory: {project_dir}
+
+The UI/UX Designer is writing the design specification at the same time, so do not build any UI yet. Implement the project structure, data model, business logic, APIs, and tests inside {project_dir}/src/. When done, return a summary of what you built, including every interface the UI will need."""
+
+
+def _make_frontend_context(
+    brief: str, project_dir: str, po_output: str, ui_output: str, backend_output: str
+) -> str:
+    return f"""You are implementing the second phase of a software project: the user interface and integration.
 
 PROJECT BRIEF:
 {brief}
@@ -92,9 +103,12 @@ REQUIREMENTS:
 DESIGN SPECIFICATION:
 {ui_output}
 
+PHASE ONE SUMMARY:
+{backend_output}
+
 Project directory: {project_dir}
 
-Implement the full MVP as described. Create all source files inside {project_dir}/src/. Write a README.md to {project_dir}/README.md. When done, return a brief summary of what you built and any setup instructions."""
+Build on the existing code in {project_dir}/src/. Implement the UI per the design specification, connect it to the phase one code, and complete the MVP. If the project needs no UI, just finish any remaining work. Write a README.md to {project_dir}/README.md. When done, return a brief summary of what you built and any setup instructions."""
 
 
 def _make_qa_context(brief: str, project_dir: str, po_output: str, dev_output: str) -> str:
@@ -136,15 +150,26 @@ class ProjectManagerAgent:
         po = product_owner.create(self.client, self.model)
         outputs["product_owner"] = po.run(_make_po_context(brief, project_dir))
 
-        # 2. UI/UX
+        # 2. UI/UX and backend development, in parallel
         ui = ui_ux_agent.create(self.client, self.model)
-        outputs["ui_ux"] = ui.run(_make_ui_context(brief, project_dir, outputs["product_owner"]))
-
-        # 3. Developer
         dev = developer.create(self.client, self.model)
-        outputs["developer"] = dev.run(
-            _make_dev_context(brief, project_dir, outputs["product_owner"], outputs["ui_ux"])
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            ui_future = executor.submit(
+                ui.run, _make_ui_context(brief, project_dir, outputs["product_owner"])
+            )
+            backend_future = executor.submit(
+                dev.run, _make_backend_context(brief, project_dir, outputs["product_owner"])
+            )
+            outputs["ui_ux"] = ui_future.result()
+            backend_output = backend_future.result()
+
+        # 3. Frontend development, which needs the design spec
+        frontend_output = dev.run(
+            _make_frontend_context(
+                brief, project_dir, outputs["product_owner"], outputs["ui_ux"], backend_output
+            )
         )
+        outputs["developer"] = f"## Backend\n\n{backend_output}\n\n## Frontend\n\n{frontend_output}"
 
         # 4. QA
         qa = qa_agent.create(self.client, self.model)

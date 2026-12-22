@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Project Is
 
-A multi-agent development system built on the Anthropic SDK. A single REST API call submits a project brief; five specialized Claude agents (Product Owner → UI/UX → Developer → QA → Project Manager summary) execute in sequence, each building on the previous agent's output. All agents share a common tool set (file system, shell, web search, GitHub API).
+A multi-agent development system built on the Anthropic SDK. A single REST API call submits a project brief; five specialized Claude agents (Product Owner → UI/UX + backend Developer in parallel → frontend Developer → QA → Project Manager summary) run in stages, each building on the previous agent's output. All agents share a common tool set (file system, shell, web search, GitHub API).
 
 ## Running the Server
 
@@ -54,13 +54,14 @@ Outputs are also written to `./projects/{project_id}/` as markdown files:
 server.py                   FastAPI app; runs pipeline as a background task
 agents/
   base_agent.py             BaseAgent class — Anthropic API call loop with tool execution
-  project_manager.py        Orchestrates sequential pipeline; holds context-building helpers
+  project_manager.py        Orchestrates the staged pipeline; holds context-building helpers
   product_owner.py          Requirements, user stories, acceptance criteria
   ui_ux_agent.py            Design spec, components, design tokens, a11y
   developer.py              Writes source code, creates files, commits to git
   qa_agent.py               Runs tests, reviews code, fixes critical bugs
 tools/
   registry.py               Central tool registry — maps name → handler + schema
+  spawn_agent.py            spawn_agent, run_parallel_agents (built per agent, not in registry)
   filesystem.py             read_file, write_file, list_directory, create_directory
   shell.py                  run_command (subprocess)
   web_search.py             web_search (Tavily)
@@ -71,9 +72,13 @@ config.py                   pydantic-settings configuration
 
 ### How the Pipeline Works
 
-`ProjectManagerAgent.run_pipeline()` in `agents/project_manager.py` drives the sequential flow. Each sub-agent receives a `context` string built from the brief plus all prior agents' outputs. The PM agent runs last to synthesize a final summary.
+`ProjectManagerAgent.run_pipeline()` in `agents/project_manager.py` drives the flow. UI/UX and the Developer's backend phase run in parallel threads; the Developer then builds the frontend from the finished design spec. Each sub-agent receives a `context` string built from the brief plus the relevant prior agents' outputs. The PM agent runs last to synthesize a final summary.
 
 Each agent's allowed tools are declared as `ALLOWED_TOOLS` in its module and passed to `BaseAgent`, which uses `tools/registry.py` to filter schemas and dispatch calls.
+
+### Sub-Agents
+
+`BaseAgent` gives every agent `spawn_agent` and `run_parallel_agents` on top of its `ALLOWED_TOOLS`. Limits are in `tools/spawn_agent.py`: `MAX_SPAWN_DEPTH` (pipeline agents are depth 0; agents at the max depth get no spawn tools) and `MAX_PARALLEL_AGENTS` (per call). Sub-agents can be granted any registry tool, including ones their parent lacks. Parallel agents share the file system with no locking.
 
 ### Adding a New Agent
 

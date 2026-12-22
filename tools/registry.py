@@ -20,6 +20,10 @@ _SCHEMAS: dict = {
 }
 
 
+def tool_names() -> list[str]:
+    return list(_SCHEMAS)
+
+
 def get_tools_for_agent(allowed: list[str]) -> list[dict]:
     return [_SCHEMAS[name] for name in allowed if name in _SCHEMAS]
 
