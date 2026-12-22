@@ -1,12 +1,14 @@
 {
   "name": "brennaneng",
   "description": "Reusable Claude Code agent teams",
-  "owner": { "name": "brennaneng" },
+  "owner": {
+    "name": "brennaneng"
+  },
   "plugins": [
     {
       "name": "dev-team",
       "source": "./dev-team",
-      "description": "Product Owner, UI/UX, Developer and QA agents, directed by a project manager"
+      "description": "Product Owner, UI/UX, Developer and QA agents directed by a project manager, plus six on-demand specialists"
     }
   ]
 }

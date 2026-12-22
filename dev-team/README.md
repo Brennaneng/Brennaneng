@@ -22,3 +22,27 @@ Open any project and run:
 It pauses for your approval once the requirements are written. The team shares its work in `docs/dev-team/` inside your project.
 
 You can also ask for one agent: "Use the dev-team qa-engineer agent to test the checkout page."
+
+## Specialists
+
+These stay out of the way until you ask. Name them in a brief, or run one directly:
+
+| Command | Agent | Does |
+|---|---|---|
+| `/dev-team:architect` | software-architect | Designs system structure, chooses technology and reviews architecture for scale, cost and maintainability |
+| `/dev-team:security` | security-engineer | Reviews code, dependencies and configuration for vulnerabilities, with evidence and fixes |
+| `/dev-team:devops` | devops-engineer | Sets up builds, CI, containers, hosting configuration, monitoring and release steps |
+| `/dev-team:database` | database-engineer | Designs schemas, migrations, indexes and queries, and fixes slow or unsafe data access |
+| `/dev-team:docs` | technical-writer | Writes READMEs, setup guides, API references and user guides, checked against the code |
+| `/dev-team:research` | market-researcher | Researches competitors, users, pricing and demand, with sources, before a product is built |
+
+## Models
+
+Every agent uses the model your session is on, so `/model` changes the whole team. To fix one agent to a model, add a line such as `model: sonnet` to the top block of its file in `agents/`.
+
+## Update
+
+```
+/plugin marketplace update brennaneng
+/plugin update dev-team@brennaneng
+```

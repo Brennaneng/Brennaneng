@@ -20,6 +20,10 @@ If the brief is empty, ask the user what to build and stop.
 - To run agents in parallel, launch them in one message. Never give two running agents the same file.
 - Tell the user in a sentence when each stage finishes.
 
+## Specialists
+
+These agents join only when the user asks for them or for their kind of work: `dev-team:software-architect`, `dev-team:security-engineer`, `dev-team:devops-engineer`, `dev-team:database-engineer`, `dev-team:technical-writer`, `dev-team:market-researcher`. If the brief clearly needs one that was not requested, such as a security review where payments are taken, suggest it with the requirements and let the user decide. Put each one in the stage where its result is needed: research before requirements, architecture and database with the plan, the rest after the build.
+
 ## Stages
 
 1. **Look.** Check whether the project already has code, a CLAUDE.md, or earlier files in `docs/dev-team/`. Existing stack and conventions win. If earlier team files describe different work, ask before replacing them.
