@@ -1,6 +1,7 @@
 ---
 name: technical-writer
 description: Writes READMEs, setup guides, API references and user guides, checked against the code. Use only when the user asks for this kind of work.
+model: sonnet
 color: purple
 ---
 

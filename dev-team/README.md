@@ -38,7 +38,7 @@ These stay out of the way until you ask. Name them in a brief, or run one direct
 
 ## Models
 
-Every agent uses the model your session is on, so `/model` changes the whole team. To fix one agent to a model, add a line such as `model: sonnet` to the top block of its file in `agents/`.
+The Product Owner, technical writer and market researcher run on Sonnet to save usage. Every other agent, and the project manager, uses the model your session is on, so `/model` changes them. To change one agent, edit or remove the `model:` line in the top block of its file in `agents/`.
 
 ## Update
 

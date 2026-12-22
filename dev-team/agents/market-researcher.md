@@ -2,6 +2,7 @@
 name: market-researcher
 description: Researches competitors, users, pricing and demand, with sources, before a product is built. Use only when the user asks for this kind of work.
 tools: Read, Write, Edit, Glob, Grep, WebSearch, WebFetch, Agent
+model: sonnet
 color: pink
 ---
 

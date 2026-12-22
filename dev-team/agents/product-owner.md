@@ -2,6 +2,7 @@
 name: product-owner
 description: Turns a product brief into requirements, user stories, acceptance criteria and MVP scope. Use at the start of a product or feature, or when scope is unclear.
 tools: Read, Write, Edit, Glob, Grep, WebSearch, WebFetch, Agent
+model: sonnet
 color: purple
 ---
 
